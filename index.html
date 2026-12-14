@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1014">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cloud Music">
+  <title>Cloud Music</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" data-icon="note"></span><span class="brand-name">Cloud Music</span></div>
+      <label class="search hidden" id="searchWrap">
+        <span data-icon="search"></span>
+        <input id="search" type="search" aria-label="Search songs, artists, albums" placeholder="Search songs, artists, albums" autocomplete="off" enterkeyhint="search">
+      </label>
+      <button id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings" data-icon="more"></button>
+    </header>
+
+    <!-- Shown when config.js has no client ID yet -->
+    <section id="setup" class="screen hidden">
+      <div class="card">
+        <span class="hero-icon" data-icon="note"></span>
+        <h1>Almost ready</h1>
+        <p>To read songs from your OneDrive, this page needs a free Microsoft app ID.</p>
+        <ol>
+          <li>Follow the steps in <code>README.md</code> to register the app (about 5 minutes).</li>
+          <li>Paste the <b>Application (client) ID</b> into <code>config.js</code>.</li>
+          <li>Reload this page.</li>
+        </ol>
+        <a class="btn ghost" href="?demo">Try the demo with sample songs</a>
+      </div>
+    </section>
+
+    <!-- Sign-in -->
+    <section id="signin" class="screen hidden">
+      <div class="card">
+        <span class="hero-icon" data-icon="note"></span>
+        <h1>Your music, everywhere</h1>
+        <p>Sign in with your Microsoft account to play the songs stored in your OneDrive. They stream straight from OneDrive, so nothing is uploaded anywhere else.</p>
+        <button id="signinBtn" class="btn primary">Sign in with Microsoft</button>
+      </div>
+    </section>
+
+    <section id="loading" class="screen hidden">
+      <div class="spinner"></div>
+      <p id="loadingText">Loading…</p>
+    </section>
+
+    <main id="library" class="hidden">
+      <nav class="tabs" role="tablist">
+        <button data-view="songs" class="active">Songs</button>
+        <button data-view="albums">Albums</button>
+        <button data-view="artists">Artists</button>
+        <button data-view="folders">Folders</button>
+        <button data-view="playlists">Playlists</button>
+      </nav>
+      <div id="libBar" class="lib-bar hidden">
+        <span id="libCount" class="lib-count"></span>
+        <button id="libPlay" class="btn ghost small"><span data-icon="play"></span>Play all</button>
+        <button id="libShuffle" class="btn primary small"><span data-icon="shuffle"></span>Shuffle</button>
+      </div>
+      <div id="shareOffer" class="share-offer hidden">
+        <span>Sync song info and playlists between your devices, so new phones and computers are ready right away. They're saved in a private <b>Apps/Cloud Music</b> folder in your OneDrive.</span>
+        <button id="shareAllow" class="btn primary small">Allow</button>
+        <button id="shareDismiss" class="icon-btn" aria-label="Not now" data-icon="close"></button>
+      </div>
+      <div id="tagStatus" class="tag-status hidden"></div>
+      <div id="crumb" class="crumb hidden">
+        <button id="backBtn" class="icon-btn" aria-label="Back" data-icon="back"></button>
+        <div class="crumb-text"><small id="crumbKind"></small><h2 id="crumbTitle"></h2></div>
+        <button id="plEditBtn" class="icon-btn hidden" aria-label="Rename playlist" title="Rename" data-icon="edit"></button>
+        <button id="plDeleteBtn" class="icon-btn hidden" aria-label="Delete playlist" title="Delete" data-icon="trash"></button>
+        <button id="playAllBtn" class="btn primary small"><span data-icon="play"></span>Play</button>
+        <button id="shuffleAllBtn" class="btn ghost small"><span data-icon="shuffle"></span>Shuffle</button>
+      </div>
+      <div id="list" class="list"></div>
+      <nav id="azIndex" class="az hidden" aria-label="Jump to letter"></nav>
+    </main>
+
+    <!-- Bottom player bar -->
+    <footer id="player" class="player hidden">
+      <input class="seek seek-mini" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      <button class="np-info" id="openSheet" aria-label="Open now playing">
+        <div class="art" data-np="art"></div>
+        <div class="np-text"><div class="title" data-np="title"></div><div class="sub" data-np="artist"></div></div>
+      </button>
+      <div class="controls">
+        <button class="icon-btn fav-btn" data-act="fav" aria-label="Add to Favorites" aria-pressed="false" data-icon="heart"></button>
+        <button class="icon-btn opt" data-act="shuffle" aria-label="Shuffle" data-icon="shuffle"></button>
+        <button class="icon-btn" data-act="prev" aria-label="Previous" data-icon="prev"></button>
+        <button class="icon-btn play" data-act="play" aria-label="Play or pause" data-icon="play"></button>
+        <button class="icon-btn" data-act="next" aria-label="Next" data-icon="next"></button>
+        <button class="icon-btn opt" data-act="repeat" aria-label="Repeat" data-icon="repeat"></button>
+      </div>
+      <div class="timeline">
+        <span data-np="cur">0:00</span>
+        <input class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+        <span data-np="dur">0:00</span>
+      </div>
+      <div class="extras">
+        <label class="volume"><span data-icon="volume"></span><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume"></label>
+        <button class="icon-btn" id="queueBtn" aria-label="Up next" data-icon="queue"></button>
+      </div>
+    </footer>
+
+    <!-- Now playing sheet (full screen on phones, side panel on desktop) -->
+    <aside id="sheet" class="sheet" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="icon-btn" id="closeSheet" aria-label="Close" data-icon="down"></button>
+        <span>Now playing</span>
+        <button class="icon-btn" id="soundBtn" aria-label="Sound settings: equalizer and crossfade" title="Equalizer & crossfade" data-icon="tune"></button>
+      </div>
+      <div class="sheet-body">
+        <div class="big-art art" data-np="art"></div>
+        <div class="big-text"><div class="title" data-np="title"></div><div class="sub" data-np="artist"></div><div class="sub dim" data-np="album"></div></div>
+        <div class="np-actions">
+          <button class="btn ghost small fav-btn" data-act="fav" aria-pressed="false"><span data-icon="heart"></span><span class="lbl">Favorite</span></button>
+          <button class="btn ghost small" data-act="addpl"><span data-icon="playlistAdd"></span>Add to playlist</button>
+          <button class="btn ghost small" data-act="radio"><span data-icon="radio"></span>Start radio</button>
+        </div>
+        <div class="timeline full">
+          <input class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+          <div class="times"><span data-np="cur">0:00</span><span data-np="dur">0:00</span></div>
+        </div>
+        <div class="controls big">
+          <button class="icon-btn" data-act="shuffle" aria-label="Shuffle" data-icon="shuffle"></button>
+          <button class="icon-btn" data-act="prev" aria-label="Previous" data-icon="prev"></button>
+          <button class="icon-btn play" data-act="play" aria-label="Play or pause" data-icon="play"></button>
+          <button class="icon-btn" data-act="next" aria-label="Next" data-icon="next"></button>
+          <button class="icon-btn" data-act="repeat" aria-label="Repeat" data-icon="repeat"></button>
+        </div>
+        <h3 class="upnext-title">Up next</h3>
+        <div id="queueList" class="queue"></div>
+      </div>
+    </aside>
+
+    <dialog id="settings">
+      <form method="dialog" class="settings">
+        <h2>Settings</h2>
+        <p id="accountLine" class="dim"></p>
+        <label>Music folder in OneDrive
+          <input id="folderInput" type="text" placeholder="Folder name or OneDrive link" autocomplete="off">
+        </label>
+        <p class="hint">Type a folder name like <code>Music</code> or <code>Media/Songs</code>, or paste a OneDrive share link to the folder. Leave blank for OneDrive's Music folder. Subfolders are included.</p>
+        <p id="libraryStats" class="dim"></p>
+        <div class="row-btns">
+          <button type="button" id="rescanBtn" class="btn primary">Save &amp; rescan</button>
+          <button type="button" id="signoutBtn" class="btn ghost">Sign out</button>
+        </div>
+
+        <section class="fx-box">
+          <div class="fx-head">
+            <div><b>Autoplay</b><p class="hint">When the queue ends, keep playing related songs. It learns from what you finish and skip.</p></div>
+            <label class="switch" title="Autoplay on/off"><input type="checkbox" id="autoplayOn" aria-label="Autoplay related songs"><span></span></label>
+          </div>
+        </section>
+
+        <section class="fx-box">
+          <div class="fx-head">
+            <div><b>Crossfade</b><p class="hint">Fade each song out while the next one fades in.</p></div>
+            <label class="switch" title="Crossfade on/off"><input type="checkbox" id="xfadeOn" aria-label="Crossfade"><span></span></label>
+          </div>
+          <div class="fx-row" id="xfadeRow">
+            <span>Fade length</span>
+            <input type="range" id="xfadeSec" min="1" max="12" step="1" aria-label="Fade length in seconds">
+            <output id="xfadeVal">6 s</output>
+          </div>
+        </section>
+
+        <section class="fx-box">
+          <div class="fx-head">
+            <div><b>Equalizer</b><p class="hint">Shape the sound: more bass, clearer voices, and so on.</p></div>
+            <label class="switch" title="Equalizer on/off"><input type="checkbox" id="eqOn" aria-label="Equalizer"><span></span></label>
+          </div>
+          <div id="eqBody">
+            <div class="fx-row">
+              <span>Preset</span>
+              <select id="eqPreset" aria-label="Equalizer preset"></select>
+              <button type="button" id="eqReset" class="btn ghost small">Reset</button>
+            </div>
+            <div class="eq" id="eqBands"></div>
+            <p class="hint">Each slider boosts (up) or cuts (down) one range, from deep bass on the left to treble on the right, by up to 12 dB.</p>
+          </div>
+        </section>
+        <p class="hint">Keyboard: <kbd>Space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> seek · <kbd>N</kbd>/<kbd>P</kbd> next/previous · <kbd>/</kbd> search</p>
+        <button value="close" class="btn ghost close">Close</button>
+      </form>
+    </dialog>
+
+    <dialog id="plDialog">
+      <form method="dialog" class="settings">
+        <h2>Add to playlist</h2>
+        <p id="plSong" class="dim"></p>
+        <div id="plChoices" class="pl-choices"></div>
+        <div class="fx-row">
+          <input id="plNewName" type="text" aria-label="New playlist name" placeholder="New playlist name" maxlength="80" autocomplete="off" enterkeyhint="done">
+          <button type="button" id="plCreate" class="btn primary small">Create</button>
+        </div>
+        <button value="close" class="btn ghost close">Done</button>
+      </form>
+    </dialog>
+
+    <dialog id="nameDialog">
+      <form method="dialog" class="settings">
+        <h2 id="nameTitle">New playlist</h2>
+        <input id="nameInput" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-labelledby="nameTitle">
+        <div class="row-btns name-btns">
+          <button value="ok" class="btn primary">Save</button>
+          <button value="cancel" formnovalidate class="btn ghost">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status"></div>
+    <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+    <audio id="audio2" preload="auto" crossorigin="anonymous"></audio>
+  </div>
+</body>
+</html>
